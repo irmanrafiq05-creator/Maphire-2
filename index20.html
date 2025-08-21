@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MapHire - Malaysia Geomatics Map</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #f8f9fa;
+        }
+        
+        #map {
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* Search Bar */
+        .search-container {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* Action Buttons */
+        .action-buttons {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Legend */
+        .map-legend {
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(10px) !important;
+            border: none !important;
+            padding: 12px !important;
+            border-radius: 10px !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1) !important;
+            font-size: 14px !important;
+        }
+        
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .legend-item {
+            margin: 6px 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            cursor: pointer;
+            padding: 6px !important;
+            border-radius: 6px !important;
+            transition: all 0.2s ease;
+        }
+        
+        .legend-item:hover {
+            background: rgba(102, 126, 234, 0.1) !important;
+        }
+        
+        .legend-marker {
+            width: 22px !important;
+            height: 22px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 12px !important;
+            color: white !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
+        }
+        
+        .legend-label {
+            font-size: 13px !important;
+            color: #333 !important;
+            font-weight: 500 !important;
+        }
+        
+        /* Popup Styling */
+        .company-popup {
+            font-family: 'Segoe UI', sans-serif;
+            max-width: 300px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .popup-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            margin: -10px -10px 12px -10px;
+            text-align: center;
+        }
+        
+        .company-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        .company-category {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        .popup-detail {
+            margin: 8px 0;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 3px 0;
+        }
+        
+        .popup-detail i {
+            width: 16px;
+            color: #667eea;
+            font-size: 12px;
+        }
+        
+        .popup-detail span {
+            flex: 1;
+            line-height: 1.4;
+        }
+        
+        .maps-btn {
+            width: 100%;
+            padding: 12px 16px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .maps-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(16, 185, 129, 0.95);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            z-index: 9999;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+            opacity: 0;
+            transform: translateX(-50%) translateY(20px);
+            transition: all 0.4s ease;
+            font-size: 14px;
+            text-align: center;
+            max-width: 80%;
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        /* User Location Marker */
+        .user-marker {
+            background: #e74c3c !important;
+            width: 20px !important;
+            height: 20px !important;
+            border-radius: 50% !important;
+            border: 3px solid white !important;
+            box-shadow: 0 0 15px rgba(231,76,60,0.6) !important;
+            animation: pulse-location 2s infinite;
+        }
+        
+        @keyframes pulse-location {
+            0% { 
+                transform: scale(1); 
+                box-shadow: 0 0 15px rgba(231,76,60,0.6);
+            }
+            50% { 
+                transform: scale(1.1); 
+                box-shadow: 0 0 25px rgba(231,76,60,0.8);
+            }
+            100% { 
+                transform: scale(1); 
+                box-shadow: 0 0 15px rgba(231,76,60,0.6);
+            }
+        }
+        
+        /* Loading Screen */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            color: white;
+            font-size: 18px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Desktop Responsive */
+        @media (min-width: 768px) {
+            .search-container {
+                max-width: 400px;
+            }
+            
+            .action-btn {
+                width: 56px;
+                height: 56px;
+                font-size: 20px;
+            }
+            
+            .company-popup {
+                max-width: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div>MapHire Loading...</div>
+    </div>
+    
+    <!-- Map Container -->
+    <div id="map"></div>
+    
+    <!-- Search Bar -->
+    <div class="search-container">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search companies...">
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+        <button class="action-btn" onclick="resetMap()" title="Reset View">
+            <i class="fas fa-home"></i>
+        </button>
+        <button class="action-btn" onclick="findMyLocation()" title="My Location">
+            <i class="fas fa-crosshairs"></i>
+        </button>
+        <button class="action-btn" onclick="showAllCompanies()" title="Show All">
+            <i class="fas fa-globe"></i>
+        </button>
+    </div>
+    
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+    
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+    
+    <script>
+        // Company Data
+        const companies = [
+            // Kuala Lumpur
+            {
+                name: "Geodata Systems Sdn Bhd",
+                category: "GIS",
+                state: "Kuala Lumpur",
+                lat: 3.1390,
+                lng: 101.6869,
+                phone: "+603-2161-2345",
+                email: "careers@geodata.com.my",
+                rating: 4.5,
+                internships: "Available",
+                salary: "RM 2,500 - 4,500",
+                employees: "50-100",
+                address: "Kuala Lumpur City Centre"
+            },
+            {
+                name: "JUPEM Malaysia",
+                category: "Government",
+                state: "Kuala Lumpur",
+                lat: 3.1478,
+                lng: 101.6953,
+                phone: "+603-2617-1234",
+                email: "info@jupem.gov.my",
+                rating: 4.0,
+                internships: "Available",
+                salary: "RM 2,000 - 3,500",
+                employees: "500+",
+                address: "Jalan Sultan Yahya Petra, KL"
+            },
+            {
+                name: "Malaysian Remote Sensing Agency",
+                category: "Technology",
+                state: "Kuala Lumpur",
+                lat: 3.1569,
+                lng: 101.7132,
+                phone: "+603-8312-5000",
+                email: "info@arsm.gov.my",
+                rating: 4.2,
+                internships: "Available",
+                salary: "RM 2,200 - 3,800",
+                employees: "200-300",
+                address: "Sg. Choh, Rawang"
+            },
+            // Selangor
+            {
+                name: "Survey Link Sdn Bhd",
+                category: "Surveying",
+                state: "Selangor",
+                lat: 3.0738,
+                lng: 101.5183,
+                phone: "+603-5191-2345",
+                email: "hr@surveylink.com.my",
+                rating: 4.2,
+                internships: "Available",
+                salary: "RM 2,200 - 3,800",
+                employees: "20-50",
+                address: "Shah Alam, Selangor"
+            },
+            {
+                name: "Geomatic Engineering Solutions",
+                category: "Engineering",
+                state: "Selangor",
+                lat: 3.0319,
+                lng: 101.5819,
+                phone: "+603-5031-4567",
+                email: "careers@geomatic-eng.my",
+                rating: 4.3,
+                internships: "Available",
+                salary: "RM 2,400 - 4,200",
+                employees: "30-75",
+                address: "Subang Jaya, Selangor"
+            },
+            {
+                name: "Digital Mapping Solutions",
+                category: "Technology",
+                state: "Selangor",
+                lat: 3.1478,
+                lng: 101.5183,
+                phone: "+603-7956-3210",
+                email: "jobs@digitalmapping.my",
+                rating: 4.6,
+                internships: "Available",
+                salary: "RM 2,800 - 5,500",
+                employees: "100-150",
+                address: "Cyberjaya, Selangor"
+            },
+            // Johor
+            {
+                name: "Terra Engineering Consultants",
+                category: "Engineering",
+                state: "Johor",
+                lat: 1.4927,
+                lng: 103.7414,
+                phone: "+607-3331-234",
+                email: "jobs@terraeng.com.my",
+                rating: 4.1,
+                internships: "Available",
+                salary: "RM 2,300 - 4,000",
+                employees: "40-80",
+                address: "Johor Bahru, Johor"
+            },
+            {
+                name: "Johor Surveying Associates",
+                category: "Surveying",
+                state: "Johor",
+                lat: 1.4655,
+                lng: 103.7578,
+                phone: "+607-5566-789",
+                email: "contact@jsa.com.my",
+                rating: 3.9,
+                internships: "Limited",
+                salary: "RM 2,000 - 3,200",
+                employees: "15-30",
+                address: "Skudai, Johor"
+            },
+            // Penang
+            {
+                name: "Geomatic Innovation Hub",
+                category: "Technology",
+                state: "Penang",
+                lat: 5.4164,
+                lng: 100.3327,
+                phone: "+604-2501-234",
+                email: "careers@geohub.my",
+                rating: 4.7,
+                internships: "Available",
+                salary: "RM 2,800 - 5,200",
+                employees: "80-120",
+                address: "George Town, Penang"
+            },
+            {
+                name: "Penang GIS Centre",
+                category: "GIS",
+                state: "Penang",
+                lat: 5.3307,
+                lng: 100.2920,
+                phone: "+604-6410-789",
+                email: "info@pgis.my",
+                rating: 4.0,
+                internships: "Available",
+                salary: "RM 2,400 - 4,100",
+                employees: "25-60",
+                address: "Bayan Lepas, Penang"
+            },
+            // Perak
+            {
+                name: "Perak Survey Solutions",
+                category: "Surveying",
+                state: "Perak",
+                lat: 4.5975,
+                lng: 101.0901,
+                phone: "+605-2451-678",
+                email: "jobs@peraksolutions.my",
+                rating: 3.8,
+                internships: "Available",
+                salary: "RM 2,100 - 3,500",
+                employees: "18-35",
+                address: "Ipoh, Perak"
+            },
+            {
+                name: "Ipoh Engineering Consultancy",
+                category: "Engineering",
+                state: "Perak",
+                lat: 4.5841,
+                lng: 101.0829,
+                phone: "+605-5432-109",
+                email: "careers@ipohengg.my",
+                rating: 4.1,
+                internships: "Available",
+                salary: "RM 2,300 - 3,900",
+                employees: "30-65",
+                address: "Ipoh Garden, Perak"
+            },
+            // Sabah
+            {
+                name: "Borneo Geomatics Sdn Bhd",
+                category: "GIS",
+                state: "Sabah",
+                lat: 5.9804,
+                lng: 116.0735,
+                phone: "+6088-234-567",
+                email: "hr@borneogeomatics.my",
+                rating: 4.3,
+                internships: "Available",
+                salary: "RM 2,200 - 4,000",
+                employees: "40-85",
+                address: "Kota Kinabalu, Sabah"
+            },
+            {
+                name: "Sabah Land Survey Department",
+                category: "Government",
+                state: "Sabah",
+                lat: 5.9749,
+                lng: 116.0724,
+                phone: "+6088-212-345",
+                email: "info@lands.sabah.gov.my",
+                rating: 3.9,
+                internships: "Available",
+                salary: "RM 1,800 - 3,200",
+                employees: "200+",
+                address: "Kota Kinabalu, Sabah"
+            },
+            // Sarawak
+            {
+                name: "Kuching Survey & Mapping",
+                category: "Surveying",
+                state: "Sarawak",
+                lat: 1.5558,
+                lng: 110.3593,
+                phone: "+6082-245-678",
+                email: "careers@kuchingsm.my",
+                rating: 4.0,
+                internships: "Available",
+                salary: "RM 2,000 - 3,600",
+                employees: "25-50",
+                address: "Kuching, Sarawak"
+            },
+            {
+                name: "Sarawak GIS Solutions",
+                category: "Technology",
+                state: "Sarawak",
+                lat: 1.5491,
+                lng: 110.3410,
+                phone: "+6082-567-890",
+                email: "jobs@sarawakgis.my",
+                rating: 4.4,
+                internships: "Available",
+                salary: "RM 2,600 - 4,800",
+                employees: "60-110",
+                address: "Kuching, Sarawak"
+            }
+        ];
+
+        // Category styles
+        const categoryStyles = {
+            'Surveying': { color: '#e74c3c', icon: '📐' },
+            'GIS': { color: '#3498db', icon: '🗺️' },
+            'Engineering': { color: '#f39c12', icon: '🔧' },
+            'Government': { color: '#9b59b6', icon: '🏛️' },
+            'Technology': { color: '#2ecc71', icon: '💻' }
+        };
+
+        // Global variables
+        let map, markersGroup, userLocationMarker, currentCompanies = companies;
+
+        // Initialize map
+        function initMap() {
+            // Create map
+            map = L.map('map', {
+                zoomControl: false,
+                attributionControl: false
+            }).setView([4.2105, 101.9758], 6);
+
+            // Add tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            // Add zoom control
+            L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+            // Initialize marker cluster group
+            markersGroup = L.markerClusterGroup({
+                chunkedLoading: true,
+                maxClusterRadius: 50
+            });
+            map.addLayer(markersGroup);
+
+            // Create legend
+            createLegend();
+
+            // Load companies
+            loadCompanies(companies);
+
+            // Setup search
+            setupSearch();
+
+            // Hide loading
+            setTimeout(() => {
+                document.getElementById('loading').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loading').style.display = 'none';
+                }, 500);
+            }, 1000);
+        }
+
+        // Create marker
+        function createMarker(company) {
+            const style = categoryStyles[company.category];
+            
+            const icon = L.divIcon({
+                className: 'custom-marker',
+                html: `
+                    <div style="
+                        background: ${style.color};
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 14px;
+                        color: white;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                        border: 2px solid white;
+                    ">
+                        ${style.icon}
+                    </div>
+                `,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+
+            const marker = L.marker([company.lat, company.lng], { icon });
+            
+            // Create popup
+            const popupContent = `
+                <div class="popup-header">
+                    <div class="company-name">${company.name}</div>
+                    <div class="company-category">${style.icon} ${company.category}</div>
+                </div>
+                
+                <div class="popup-detail">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>${company.address}</span>
+                </div>
+                
+                <div class="popup-detail">
+                    <i class="fas fa-phone"></i>
+                    <span>${company.phone}</span>
+                </div>
+                
+                <div class="popup-detail">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <span>${company.salary}</span>
+                </div>
+                
+                <div class="popup-detail">
+                    <i class="fas fa-users"></i>
+                    <span>${company.employees} employees</span>
+                </div>
+                
+                <div class="popup-detail">
+                    <i class="fas fa-star"></i>
+                    <span>Rating: ${company.rating}/5.0</span>
+                </div>
+                
+                <div class="popup-detail">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>Internships: ${company.internships}</span>
+                </div>
+                
+                <button class="maps-btn" onclick="openMaps(${company.lat}, ${company.lng}, '${company.name.replace(/'/g, "\\'")}')">
+                    <i class="fas fa-map-marked-alt"></i> View in Maps
+                </button>
+            `;
+            
+            marker.bindPopup(popupContent, {
+                maxWidth: 300,
+                className: 'company-popup'
+            });
+
+            return marker;
+        }
+
+        // Load companies
+        function loadCompanies(companiesToLoad) {
+            markersGroup.clearLayers();
+            companiesToLoad.forEach(company => {
+                const marker = createMarker(company);
+                markersGroup.addLayer(marker);
+            });
+            currentCompanies = companiesToLoad;
+        }
+
+        // Create legend
+        function createLegend() {
+            const legend = L.control({ position: 'topleft' });
+            
+            legend.onAdd = function() {
+                const div = L.DomUtil.create('div', 'map-legend');
+                div.innerHTML = '<div class="legend-title">Categories</div>';
+                
+                Object.entries(categoryStyles).forEach(([category, style]) => {
+                    div.innerHTML += `
+                        <div class="legend-item" onclick="filterByCategory('${category}')">
+                            <div class="legend-marker" style="background: ${style.color}">${style.icon}</div>
+                            <div class="legend-label">${category}</div>
+                        </div>
+                    `;
+                });
+                
+                return div;
+            };
+            
+            legend.addTo(map);
+        }
+
+        // Setup search
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', function() {
+                const query = this.value.toLowerCase();
+                if (!query) {
+                    loadCompanies(companies);
+                    return;
+                }
+                
+                const filtered = companies.filter(company => 
+                    company.name.toLowerCase().includes(query) ||
+                    company.category.toLowerCase().includes(query) ||
+                    company.state.toLowerCase().includes(query) ||
+                    company.address.toLowerCase().includes(query)
+                );
+                
+                loadCompanies(filtered);
+                showToast(filtered.length ? `Found ${filtered.length} companies` : 'No companies found');
+            });
+        }
+
+        // Reset map
+        function resetMap() {
+            map.setView([4.2105, 101.9758], 6);
+            document.getElementById('searchInput').value = '';
+            loadCompanies(companies);
+            showToast('Map reset');
+        }
+
+        // Find my location
+        function findMyLocation() {
+            if (!navigator.geolocation) {
+                showToast('Geolocation not supported');
+                return;
+            }
+            
+            showToast('Finding your location...');
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    map.setView([lat, lng], 12);
+                    
+                    // Remove existing user marker
+                    if (userLocationMarker) {
+                        map.removeLayer(userLocationMarker);
+                    }
+                    
+                    // Add user location marker
+                    userLocationMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'user-location',
+                            html: '<div class="user-marker"></div>',
+                            iconSize: [20, 20],
+                            iconAnchor: [10, 10]
+                        }),
+                        zIndexOffset: 1000
+                    }).addTo(map);
+                    
+                    userLocationMarker.bindPopup('Your Location').openPopup();
+                    showToast('Location found!');
+                },
+                function() {
+                    showToast('Could not get your location');
+                }
+            );
+        }
+
+        // Show all companies
+        function showAllCompanies() {
+            if (currentCompanies.length === 0) {
+                showToast('No companies to show');
+                return;
+            }
+            
+            const bounds = L.latLngBounds(currentCompanies.map(c => [c.lat, c.lng]));
+            map.fitBounds(bounds, { padding: [20, 20] });
+            showToast(`Showing ${currentCompanies.length} companies`);
+        }
+
+        // Filter by category
+        function filterByCategory(category) {
+            const filtered = companies.filter(c => c.category === category);
+            loadCompanies(filtered);
+            document.getElementById('searchInput').value = '';
+            showToast(`Showing ${category} companies`);
+        }
+
+        // Open Google Maps
+        function openMaps(lat, lng, companyName) {
+            const encodedName = encodeURIComponent(companyName);
+            const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}&query_place_id=${encodedName}`;
+            
+            // Try to open in Maps app on mobile
+            if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+                window.location.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+            } else {
+                window.open(url, '_blank');
+            }
+            
+            showToast(`Opening ${companyName} in Maps`);
+        }
+
+        // Show toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Thunkable API
+        window.MapHireAPI = {
+            filterByState: function(state) {
+                const filtered = companies.filter(c => c.state === state);
+                loadCompanies(filtered);
+                showToast(`Showing companies in ${state}`);
+            },
+            
+            searchCompany: function(query) {
+                document.getElementById('searchInput').value = query;
+                setupSearch();
+            },
+            
+            filterByCategory: function(category) {
+                filterByCategory(category);
+            },
+            
+            resetFilters: function() {
+                resetMap();
+            },
+            
+            getCompaniesData: function() {
+                return currentCompanies;
+            },
+            
+            focusOnCompany: function(companyName) {
+                const company = companies.find(c => c.name === companyName);
+                if (company) {
+                    map.setView([company.lat, company.lng], 15);
+                    // Trigger popup
+                    markersGroup.eachLayer(function(layer) {
+                        if (layer.getLatLng().lat === company.lat && layer.getLatLng().lng === company.lng) {
+                            layer.openPopup();
+                        }
+                    });
+                }
+            },
+            
+            getTotalCompanies: function() {
+                return companies.length;
+            },
+            
+            getVisibleCompanies: function() {
+                return currentCompanies.length;
+            }
+        };
+
+        // Message handler for Thunkable
+        window.addEventListener('message', function(event) {
+            const data = event.data;
+            
+            switch(data.action) {
+                case 'filterByState':
+                    window.MapHireAPI.filterByState(data.state);
+                    break;
+                case 'searchCompany':
+                    window.MapHireAPI.searchCompany(data.query);
+                    break;
+                case 'resetFilters':
+                    window.MapHireAPI.resetFilters();
+                    break;
+                case 'focusCompany':
+                    window.MapHireAPI.focusOnCompany(data.companyName);
+                    break;
+                case 'filterByCategory':
+                    window.MapHireAPI.filterByCategory(data.category);
+                    break;
+            }
+        });
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+</html>
